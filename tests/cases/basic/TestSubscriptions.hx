@@ -59,6 +59,42 @@ class TestSubscriptions extends Test {
         });
     }
 
+    // A bound method read twice may be two closure objects (C#, eval): the second
+    // must still remove what the first registered, or the item's forwarder stays in
+    // ObservableUtils' static table and keeps the array and its consumer alive.
+    function test_ABoundMethodReadAgainUnregistersItselfAndReleasesTheItem() {
+        for (grouped in [false, true]) withSubscriptions(grouped, f -> {
+            var item = f.item();
+            var items = f.array([item]);
+            var consumer = new SubscriptionConsumer();
+            items.registerChangeListener(consumer.onChanged);
+            Assert.isTrue(f.tracks(items, item));
+            item.value = 1;
+            f.flush();
+            Assert.equals(1, consumer.calls);
+
+            items.unregisterChangeListener(consumer.onChanged);
+            Assert.isFalse(f.tracks(items, item));
+            Assert.isFalse(ObservableUtils.hasObservers(cast items));
+            Assert.isFalse(@:privateAccess ObservableUtils._notifyDispatchers.exists(item));
+            item.value = 2;
+            f.flush();
+            Assert.equals(1, consumer.calls);
+        });
+    }
+
+    function test_ABoundMethodReadAgainRemovesItsForwarder() {
+        for (grouped in [false, true]) withSubscriptions(grouped, f -> {
+            var item = f.item();
+            var consumer = new SubscriptionConsumer();
+            ObservableUtils.addForwarder(item, consumer.onForwarded);
+            Assert.isTrue(@:privateAccess ObservableUtils._notifyDispatchers.exists(item));
+            ObservableUtils.removeForwarder(item, consumer.onForwarded);
+            Assert.isFalse(@:privateAccess ObservableUtils._notifyDispatchers.exists(item));
+            Assert.isFalse(ObservableUtils.hasObservers(item));
+        });
+    }
+
     function test_RemovingOneConsumerPreservesOtherListenersAndTheirRegistrationOrder() {
         for (grouped in [false, true]) withSubscriptions(grouped, f -> {
             var item = f.item();
@@ -586,6 +622,14 @@ private class SubscriptionFixture {
 private class SubscriptionItem implements IObservable {
     public var value:Int = 0;
     public function new() {}
+}
+
+private class SubscriptionConsumer {
+    public var calls = 0;
+    public var forwarded = 0;
+    public function new() {}
+    public function onChanged(_:Changes) calls++;
+    public function onForwarded(source:Any, field:String, newValue:Any, oldValue:Any) forwarded++;
 }
 
 private class SubscriptionArrayParent implements IObservable {

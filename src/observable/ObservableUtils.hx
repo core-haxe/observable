@@ -46,12 +46,11 @@ class ObservableUtils {
         return parentField + "." + childField;
     }
 
+    // Each read of a bound method (`obj.method`) can make a new closure. Some targets
+    // (C#, eval) never equate two of them with `==`, so a listener passed again to
+    // remove itself would not be found; compareMethods matches them by object and method.
     public static inline function isFunctionEqual(a:Dynamic, b:Dynamic):Bool {
-        #if neko
         return a == b || Reflect.compareMethods(a, b);
-        #else
-        return a == b;
-        #end
     }
 
     public static function hasObservers(observable:IObservable):Bool {
