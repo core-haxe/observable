@@ -33,6 +33,30 @@ class TestComputed extends Test {
         });
     }
 
+    function test_Writable_Computed_Uses_Dependency_Changes() {
+        withUngrouped(() -> {
+            var model = new ComputedModel();
+            var changes:Array<{oldValue:Int, newValue:Int}> = [];
+            model.registerChangeListener(batch -> collectIntChanges(batch, "doubled", changes));
+
+            model.doubled = 9;
+            Assert.equals(4, model.a);
+            Assert.equals(8, model.doubled);
+            Assert.equals(1, changes.length);
+            Assert.equals(2, changes[0].oldValue);
+            Assert.equals(8, changes[0].newValue);
+
+            model.doubled = 9;
+            Assert.equals(1, changes.length);
+
+            model.a = 5;
+            Assert.equals(10, model.doubled);
+            Assert.equals(2, changes.length);
+            Assert.equals(8, changes[1].oldValue);
+            Assert.equals(10, changes[1].newValue);
+        });
+    }
+
     function test_Array_Length_Ignores_Item_Changes() {
         withUngrouped(() -> {
             totalCountReads = 0;

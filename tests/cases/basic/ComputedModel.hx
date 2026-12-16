@@ -14,6 +14,13 @@ class ComputedModel implements IObservable {
     @:computed public var doubleSum(get, never):Int;
     private function get_doubleSum():Int return sum * 2;
 
+    @:computed public var doubled(get, set):Int;
+    private function get_doubled():Int return a * 2;
+    private function set_doubled(value:Int):Int {
+        a = Std.int(value / 2);
+        return doubled;
+    }
+
     @:computed public var totalCount(get, never):Int;
     private function get_totalCount():Int {
         TestComputed.totalCountReads++;

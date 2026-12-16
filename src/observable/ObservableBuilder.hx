@@ -109,9 +109,9 @@ class ObservableBuilder {
                 continue;
             }
             var propertyType = switch (property.kind) {
-                case FProp("get", "never", t, _): t;
+                case FProp("get", "never" | "set", t, _): t;
                 case _:
-                    Context.error("@:computed requires a read-only getter property", property.pos);
+                    Context.error("@:computed requires a (get, never) or (get, set) property", property.pos);
                     null;
             }
             var getterName = "get_" + property.name;
